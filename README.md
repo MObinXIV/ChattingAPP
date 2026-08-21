@@ -1,4 +1,4 @@
-# WhatsApp Clone API
+# WhatsApp Clone
 
 A real-time chat backend built with **Spring Boot**, **WebSocket (STOMP)**, and **Keycloak**. It powers one-to-one messaging with delivery/read states, media attachments, and live push notifications — the foundation for a full WhatsApp-style chat application.
 
