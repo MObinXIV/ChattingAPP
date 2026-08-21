@@ -21,7 +21,6 @@ A real-time chat backend built with **Spring Boot**, **WebSocket (STOMP)**, and 
 | Real-Time | Spring WebSocket + STOMP (SockJS) |
 | Auth | Keycloak (OAuth2 Resource Server) + Spring Security Messaging |
 | Persistence | Spring Data JPA, PostgreSQL |
-| Migrations | Flyway |
 | Docs | SpringDoc OpenAPI (Swagger UI) |
 | Containerization | Docker Compose |
 
