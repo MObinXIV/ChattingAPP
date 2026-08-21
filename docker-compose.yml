@@ -1,0 +1,37 @@
+services:
+  postgres:
+    container_name: postgres-sql-chat
+    image: postgres
+    environment:
+      POSTGRES_USER: username
+      POSTGRES_PASSWORD: password
+      PGDATA: /var/lib/postgresql/data
+      POSTGRES_DB: chat_app
+    volumes:
+      - postgres:/data/postgres
+    ports:
+      - 5435:5432
+    networks:
+      - chat-app
+    restart: unless-stopped
+
+  keycloak:
+    container_name: keycloak_chat
+    image: quay.io/keycloak/keycloak:26.0.0
+    ports:
+      - 9090:8080
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+    networks:
+      chat-app:
+    command:
+      - "start-dev"
+
+networks:
+  chat-app:
+    driver: bridge
+
+volumes:
+  postgres:
+    driver: local
