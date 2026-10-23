@@ -1,85 +1,178 @@
-# WhatsApp Clone
+# Chat-Api
 
-A real-time chat backend built with **Spring Boot**, **WebSocket (STOMP)**, and **Keycloak**. It powers one-to-one messaging with delivery/read states, media attachments, and live push notifications — the foundation for a full WhatsApp-style chat application.
+Real-time WhatsApp-style messaging backend built with Spring Boot, WebSocket, PostgreSQL, and Keycloak.
+
+This project provides the API and event layer for a chat application with one-to-one conversations, media sharing, read receipts, and live user notifications.
+
+## Overview
+
+The backend exposes REST endpoints for managing chats and messages, and uses STOMP over SockJS for live communication between clients. Authentication is handled with Keycloak and Spring Security, while PostgreSQL stores the application state.
 
 ## Features
 
-- **Real-Time Messaging** — WebSocket (STOMP over SockJS) for instant message delivery, no polling
-- **OAuth2 Authentication** — secured via Keycloak as the identity provider
-- **One-to-One Chats** — create and retrieve conversations between two users, ordered by latest activity
-- **Message States** — tracks `SENT` / `SEEN` per message, with unread-count and last-message previews per chat
-- **Media Messages** — send images, video, and audio as attachments alongside plain text
-- **Live Notifications** — per-user WebSocket notifications for new messages, media, and read receipts
-- **API Documentation** — Swagger/OpenAPI 3
-- **Database Migrations** — versioned schema via Flyway
+- Real-time messaging via WebSocket and STOMP
+- One-to-one chat creation and retrieval
+- Message history and chat timeline support
+- Read-state tracking for messages
+- Media uploads for image, video, and audio content
+- Per-user live notifications
+- JWT-based auth via Keycloak
+- OpenAPI / Swagger documentation
+- Dockerized local infrastructure for PostgreSQL and Keycloak
 
 ## Tech Stack
 
-| Layer | Technology |
-|---|---|
+| Area | Technology |
+| --- | --- |
+| Language | Java 21 |
 | Framework | Spring Boot 3.5 |
-| Real-Time | Spring WebSocket + STOMP (SockJS) |
-| Auth | Keycloak (OAuth2 Resource Server) + Spring Security Messaging |
-| Persistence | Spring Data JPA, PostgreSQL |
-| Docs | SpringDoc OpenAPI (Swagger UI) |
-| Containerization | Docker Compose |
+| API | Spring Web MVC |
+| Real-time | Spring WebSocket + STOMP + SockJS |
+| Security | Spring Security + Keycloak OAuth2 Resource Server |
+| Persistence | Spring Data JPA + PostgreSQL |
+| Migrations | Flyway |
+| Documentation | SpringDoc OpenAPI |
+| Local infrastructure | Docker Compose |
 
 ## Project Structure
 
+```text
+ChattingApp/
+├── README.md
+├── docker-compose.yml
+├── Chat-Api/
+│   ├── mvnw
+│   ├── mvnw.cmd
+│   ├── pom.xml
+│   └── src/
+│       ├── main/
+│       │   ├── java/com/mobin/chat/
+│       │   │   ├── chat/
+│       │   │   ├── common/
+│       │   │   ├── file/
+│       │   │   ├── interceptor/
+│       │   │   ├── message/
+│       │   │   ├── notification/
+│       │   │   ├── security/
+│       │   │   ├── user/
+│       │   │   └── ws/
+│       │   └── resources/
+│       │       ├── application.yml
+│       │       └── db/migration/
+│       └── test/java/
+└── ...
 ```
-com/mobi/whatsappcloneapi/
-├── chat/            # Chat (conversation) entity, service, controller
-├── message/         # Messages — text & media, sent/seen state
-├── user/            # User accounts
-├── notification/    # WebSocket push notifications
-├── file/            # Media upload handling
-├── security/        # Auth & security config
-└── common/          # Shared base entities, utils
 
-ws/
-└── WebSocketConfig.java   # STOMP endpoint & message broker setup
-```
+## Prerequisites
 
-## Getting Started
+Before running the project, make sure you have:
 
-### Prerequisites
 - Java 21+
-- Maven (or the included `./mvnw` wrapper)
-- Docker & Docker Compose
+- Maven 3.9+ or the bundled Maven wrapper
+- Docker and Docker Compose
 
-### Run dependencies (PostgreSQL + Keycloak)
+## Local Setup
+
+### 1) Start dependencies
+
+From the repository root:
 
 ```bash
-docker compose up
+docker compose up -d
 ```
 
-- PostgreSQL on `localhost:5433`
-- Keycloak admin console on `localhost:9090` (default admin/admin — set up a realm and client before running the API)
+This starts:
 
-### Run the API
+- PostgreSQL at `localhost:5435`
+- Keycloak at `localhost:9090`
+
+The application configuration expects:
+
+- Database: `chat_app`
+- Username: `username`
+- Password: `password`
+
+### 2) Configure Keycloak
+
+Open the Keycloak admin console:
+
+```text
+http://localhost:9090
+```
+
+Create or import a realm matching the configured issuer URI in `application.yml`:
+
+```text
+http://localhost:9090/realms/whatsapp-clone
+```
+
+Then configure a client and JWT audience as required by your frontend or API clients.
+
+### 3) Run the API
 
 ```bash
-cd WhatsApp-Clone-Api
+cd Chat-Api
 ./mvnw spring-boot:run
 ```
 
-### WebSocket Endpoint
+The application will start on:
 
-Clients connect via SockJS/STOMP at:
-
+```text
+http://localhost:8080
 ```
+
+## WebSocket
+
+The backend exposes a SockJS/STOMP endpoint for real-time events:
+
+```text
 ws://localhost:8080/ws
 ```
 
-### API Documentation
+The app configures:
 
-Swagger UI is available once the app is running (default path `/swagger-ui/index.html`).
+- application destination prefix: `/app`
+- broker destination prefix: `/user`
+- user-specific subscriptions: `/user/*`
 
-## To Be Implemented
+## REST API
 
-- **Group Chats** — extend the chat model beyond one-to-one to support multi-user group conversations.
-- **Frontend** — an Angular client (the API's WebSocket CORS config already targets `localhost:4200`) providing the actual chat UI on top of this backend.
+### Chats
 
-## License
+```http
+POST /api/v1/chats?sender-id={senderId}&receiver-id={receiverId}
+GET /api/v1/chats
+```
 
-This project is open source and available for learning/reference purposes.
+### Messages
+
+```http
+POST /api/v1/messages
+POST /api/v1/messages/upload-media
+PATCH /api/v1/messages?chat-id={chatId}
+GET /api/v1/messages/chat/{chat-id}
+```
+
+## API Documentation
+
+Swagger UI is available once the app is running:
+
+```text
+http://localhost:8080/swagger-ui/index.html
+```
+
+## Notes
+
+This repo is focused on the backend layer. The application currently supports one-to-one messaging and is a good foundation for extending into features such as:
+
+- group chats
+- user profiles
+- richer notifications
+- frontend client integration
+- improved message delivery status workflows
+
+## Project Status
+
+The project is actively evolving as a messaging backend and is intended for learning, experimentation, and extension.
+
+This project is provided as-is for educational and development purposes.
