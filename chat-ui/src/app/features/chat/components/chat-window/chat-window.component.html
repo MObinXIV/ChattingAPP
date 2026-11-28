@@ -1,0 +1,235 @@
+<section
+  class="chat-window"
+  (dragover)="onDragOver($event)"
+  (dragleave)="onDragLeave($event)"
+  (drop)="onDrop($event)"
+>
+  <header class="chat-header">
+    <div class="chat-header-info">
+      <button
+        type="button"
+        class="back-btn"
+        aria-label="Back to chat list"
+        (click)="backClicked.emit()"
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+          <path d="M12 4l1.4 1.4L7.8 11H20v2H7.8l5.6 5.6L12 20l-8-8 8-8z" />
+        </svg>
+      </button>
+
+      <app-avatar [name]="chat().name" [seed]="peerId" [online]="recipientOnline()" />
+
+      <div class="peer-meta">
+        <h2>{{ chat().name }}</h2>
+        <span class="peer-status" [class.peer-status--online]="recipientOnline()">
+          {{ statusLabel }}
+        </span>
+      </div>
+    </div>
+
+    <div class="chat-header-actions">
+      <button
+        type="button"
+        class="header-action-btn"
+        [class.header-action-btn--active]="showSearchBar()"
+        aria-label="Search messages"
+        title="Search in conversation"
+        (click)="toggleSearch()"
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+          <path
+            d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"
+          />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  @if (showSearchBar()) {
+    <div class="in-chat-search">
+      <input
+        type="text"
+        placeholder="Search messages in this chat..."
+        [ngModel]="messageSearchQuery()"
+        (ngModelChange)="messageSearchQuery.set($event)"
+      />
+      @if (messageSearchQuery().trim()) {
+        <span class="match-count">{{ matchCount() }} found</span>
+      }
+      <button type="button" aria-label="Close search" (click)="closeSearch()">✕</button>
+    </div>
+  }
+
+  <div #messagesContainer class="messages-area">
+    @if (isLoadingMessages()) {
+      <div class="messages-placeholder">Loading messages...</div>
+    } @else if (messages().length === 0) {
+      <div class="messages-placeholder">
+        <span>Say hello to {{ chat().name }}!</span>
+      </div>
+    } @else {
+      <div class="messages-stack">
+        @for (msg of messages(); track msg.id ?? $index) {
+          @if (shouldShowDateDivider($index)) {
+            <div class="date-divider">
+              <span>{{ getDateDividerLabel(msg.createdAt) }}</span>
+            </div>
+          }
+
+          <div
+            class="message-row"
+            [class.message-row--own]="isOwnMessage(msg)"
+            [class.message-row--grouped]="isGroupedWithPrevious($index)"
+          >
+            <div
+              class="bubble"
+              [class.bubble--own]="isOwnMessage(msg)"
+              [class.bubble--media]="msg.type !== 'TEXT'"
+              [class.bubble--highlight]="isMessageHighlighted(msg)"
+            >
+              @if (msg.type === 'IMAGE') {
+                @if (getMediaUrl(msg); as mediaUrl) {
+                  <button
+                    type="button"
+                    class="media-thumb-btn"
+                    (click)="openImagePreview(mediaUrl)"
+                  >
+                    <img [src]="mediaUrl" alt="Shared image" class="media-image" />
+                  </button>
+                }
+              } @else if (msg.type === 'VIDEO') {
+                @if (getMediaUrl(msg); as mediaUrl) {
+                  <video [src]="mediaUrl" controls class="media-video"></video>
+                }
+              } @else if (msg.type === 'AUDIO') {
+                @if (getMediaUrl(msg); as mediaUrl) {
+                  <audio [src]="mediaUrl" controls class="media-audio"></audio>
+                }
+              }
+
+              @if (msg.content) {
+                <p class="bubble-text">{{ msg.content }}</p>
+              }
+
+              <div class="bubble-meta">
+                <span class="bubble-time">{{ formatTime(msg.createdAt) }}</span>
+                @if (isOwnMessage(msg)) {
+                  <span
+                    class="read-ticks"
+                    [class.read-ticks--seen]="msg.state === 'SEEN'"
+                    [title]="msg.state === 'SEEN' ? 'Seen' : 'Sent'"
+                  >
+                    @if (msg.state === 'SEEN') {
+                      <svg viewBox="0 0 18 18" width="16" height="16" fill="currentColor">
+                        <path
+                          d="M17.394 5.035l-.57-.444a.434.434 0 0 0-.609.076l-6.39 8.198a.38.38 0 0 1-.577.039l-.427-.388a.381.381 0 0 0-.578.038l-.451.576a.497.497 0 0 0 .043.645l1.575 1.51a.38.38 0 0 0 .577-.039l7.483-9.602a.436.436 0 0 0-.076-.609zm-4.892 0l-.57-.444a.434.434 0 0 0-.609.076l-6.39 8.198a.38.38 0 0 1-.577.039l-2.614-2.556a.435.435 0 0 0-.614.007l-.505.516a.435.435 0 0 0 .007.614l3.887 3.8a.38.38 0 0 0 .577-.039l7.483-9.602a.435.435 0 0 0-.075-.609z"
+                        />
+                      </svg>
+                    } @else {
+                      <svg viewBox="0 0 18 18" width="16" height="16" fill="currentColor">
+                        <path
+                          d="M14.394 5.035l-.57-.444a.434.434 0 0 0-.609.076l-6.39 8.198a.38.38 0 0 1-.577.039l-2.614-2.556a.435.435 0 0 0-.614.007l-.505.516a.435.435 0 0 0 .007.614l3.887 3.8a.38.38 0 0 0 .577-.039l7.483-9.602a.435.435 0 0 0-.075-.609z"
+                        />
+                      </svg>
+                    }
+                  </span>
+                }
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  @if (isDragOver()) {
+    <div class="drop-overlay">
+      <div class="drop-card">Drop image, video, or audio to send</div>
+    </div>
+  }
+
+  <footer class="composer">
+    @if (showEmojiPicker()) {
+      <div class="emoji-popover" role="dialog" aria-label="Emoji picker">
+        @for (emoji of emojis; track emoji) {
+          <button type="button" class="emoji-btn" (click)="appendEmoji(emoji)">
+            {{ emoji }}
+          </button>
+        }
+      </div>
+    }
+
+    <button
+      type="button"
+      class="composer-icon-btn"
+      aria-label="Insert emoji"
+      title="Emoji"
+      (click)="toggleEmojiPicker()"
+    >
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+        <path
+          d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11zm3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z"
+        />
+      </svg>
+    </button>
+
+    <button
+      type="button"
+      class="composer-icon-btn"
+      aria-label="Attach media"
+      [title]="isUploading() ? 'Uploading media...' : 'Attach image, video, or audio'"
+      [disabled]="isUploading()"
+      (click)="triggerFilePicker()"
+    >
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+        <path
+          d="M16.5 6v11.5c0 2.21-1.79 4-4 4s-4-1.79-4-4V5a2.5 2.5 0 0 1 5 0v10.5c0 .55-.45 1-1 1s-1-.45-1-1V6H10v9.5a2.5 2.5 0 0 0 5 0V5c0-2.21-1.79-4-4-4S7 2.79 7 5v12.5c0 3.04 2.46 5.5 5.5 5.5s5.5-2.46 5.5-5.5V6h-1.5z"
+        />
+      </svg>
+    </button>
+
+    <input
+      #fileInput
+      type="file"
+      accept="image/*,video/*,audio/*"
+      hidden
+      (change)="onFileSelected($event)"
+    />
+
+    <textarea
+      class="composer-input"
+      rows="1"
+      [placeholder]="isUploading() ? 'Uploading attachment...' : 'Type a message (or paste an image)'"
+      [ngModel]="draftMessage()"
+      (ngModelChange)="draftMessage.set($event)"
+      (keydown)="handleKeyDown($event)"
+      (paste)="onPaste($event)"
+    ></textarea>
+
+    <button
+      type="button"
+      class="send-btn"
+      aria-label="Send message"
+      [disabled]="!draftMessage().trim() || isSending()"
+      (click)="submitMessage()"
+    >
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+        <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+      </svg>
+    </button>
+  </footer>
+</section>
+
+@if (previewImageUrl(); as imgUrl) {
+  <div class="lightbox" (click)="closeImagePreview()">
+    <button
+      type="button"
+      class="lightbox-close"
+      aria-label="Close image preview"
+      (click)="closeImagePreview()"
+    >
+      ✕
+    </button>
+    <img [src]="imgUrl" alt="Full preview" (click)="$event.stopPropagation()" />
+  </div>
+}

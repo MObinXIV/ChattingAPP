@@ -1,0 +1,29 @@
+@switch (keycloakService.status()) {
+  @case ('initializing') {
+    <div class="auth-gate">
+      <div class="auth-card">
+        <div class="spinner" aria-hidden="true"></div>
+        <h2>Connecting to chat...</h2>
+        <p>Verifying your Keycloak session.</p>
+      </div>
+    </div>
+  }
+  @case ('error') {
+    <div class="auth-gate">
+      <div class="auth-card auth-card--error">
+        <div class="brand-badge">ChattingApp</div>
+        <h2>Authentication Unavailable</h2>
+        <p class="error-copy">{{ keycloakService.errorMessage() }}</p>
+        <div class="config-hints">
+          <div><span>Keycloak URL</span><code>{{ keycloakConfig.url }}</code></div>
+          <div><span>Realm</span><code>{{ keycloakConfig.realm }}</code></div>
+          <div><span>Client ID</span><code>{{ keycloakConfig.clientId }}</code></div>
+        </div>
+        <button type="button" class="retry-btn" (click)="retryAuth()">Retry Sign In</button>
+      </div>
+    </div>
+  }
+  @case ('authenticated') {
+    <router-outlet />
+  }
+}
