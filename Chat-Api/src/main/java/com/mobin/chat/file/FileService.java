@@ -41,7 +41,8 @@ public class FileService {
              }
         }
         final String fileExtension = getFileExtension(sourceFile.getOriginalFilename());
-        String targetFilePath = finalUploadPath + separator + currentTimeMillis() + fileExtension;
+        final String suffix = (fileExtension != null && !fileExtension.isEmpty()) ? "." + fileExtension : "";
+        String targetFilePath = finalUploadPath + separator + currentTimeMillis() + suffix;
         Path targetPath= Paths.get(targetFilePath);
         try {
             Files.write(targetPath,sourceFile.getBytes());

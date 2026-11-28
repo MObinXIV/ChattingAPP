@@ -1,0 +1,87 @@
+name: Backend CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths:
+      - "Chat-Api/**"
+      - ".github/workflows/ci-backend.yml"
+  pull_request:
+    paths:
+      - "Chat-Api/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # ── 1. Build & test ──────────────────────────────────────────────────────────
+  test:
+    name: Build & Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Run tests
+        working-directory: Chat-Api
+        run: mvn -B test
+
+      - name: Package JAR
+        working-directory: Chat-Api
+        run: mvn -B -DskipTests package
+
+      # Keep the JAR for the publish job — no need to rebuild it
+      - uses: actions/upload-artifact@v4
+        with:
+          name: api-jar
+          path: Chat-Api/target/*.jar
+          retention-days: 1
+
+  # ── 2. Publish Docker image ──────────────────────────────────────────────────
+  publish:
+    name: Publish Image
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: api-jar
+          path: Chat-Api/target
+
+      - name: Lowercase image owner
+        id: meta
+        run: echo "owner=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build & push API image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./Chat-Api
+          file: ./Chat-Api/Dockerfile
+          push: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          tags: |
+            ghcr.io/${{ steps.meta.outputs.owner }}/chattingapp-api:${{ github.sha }}
+            ghcr.io/${{ steps.meta.outputs.owner }}/chattingapp-api:latest

@@ -40,27 +40,12 @@ The backend exposes REST endpoints for managing chats and messages, and uses STO
 ChattingApp/
 ├── README.md
 ├── docker-compose.yml
+├── keycloak/
+│   └── whatsapp-clone-realm.json
 ├── Chat-Api/
-│   ├── mvnw
-│   ├── mvnw.cmd
-│   ├── pom.xml
-│   └── src/
-│       ├── main/
-│       │   ├── java/com/mobin/chat/
-│       │   │   ├── chat/
-│       │   │   ├── common/
-│       │   │   ├── file/
-│       │   │   ├── interceptor/
-│       │   │   ├── message/
-│       │   │   ├── notification/
-│       │   │   ├── security/
-│       │   │   ├── user/
-│       │   │   └── ws/
-│       │   └── resources/
-│       │       ├── application.yml
-│       │       └── db/migration/
-│       └── test/java/
-└── ...
+│   └── ...
+└── chat-ui/
+    └── ...
 ```
 
 ## Prerequisites
@@ -132,8 +117,8 @@ ws://localhost:8080/ws
 The app configures:
 
 - application destination prefix: `/app`
-- broker destination prefix: `/user`
-- user-specific subscriptions: `/user/*`
+- message broker destination prefixes: `/topic` and `/queue`
+- user destination prefix: `/user` (the chat client subscribes to `/user/queue/chat`)
 
 ## REST API
 
@@ -160,6 +145,20 @@ Swagger UI is available once the app is running:
 ```text
 http://localhost:8080/swagger-ui/index.html
 ```
+
+## Docker image and GitHub Actions
+
+Build the API JAR first, then build the image from the `Chat-Api` directory:
+
+```bash
+./mvnw -B -DskipTests package
+docker build -t chattingapp-api:local .
+```
+
+The `.github/workflows/docker-publish.yml` workflow runs API tests for pull
+requests and pushes. On pushes to `main` or version tags (`v*`), it builds the
+Docker image and publishes it to GitHub Container Registry (GHCR). It tags images
+with the commit SHA and `latest`.
 
 ## Notes
 

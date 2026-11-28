@@ -1,8 +1,8 @@
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5435/chat_app
-    username: username
-    password: password
+    url: "${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5435/chat_app}"
+    username: "${SPRING_DATASOURCE_USERNAME:username}"
+    password: "${SPRING_DATASOURCE_PASSWORD:password}"
 
   jpa:
     hibernate:
@@ -19,7 +19,8 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: http://localhost:9090/realms/whatsapp-clone
+          issuer-uri: "${SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI:http://localhost:9090/realms/whatsapp-clone}"
+          jwk-set-uri: "${SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI:http://localhost:9090/realms/whatsapp-clone/protocol/openid-connect/certs}"
 
   servlet:
     multipart:
@@ -29,6 +30,7 @@ springdoc:
   default-produces-media-type: application/json
 
 application:
+  allowed-origins: "${ALLOWED_ORIGINS:http://localhost:4200}"
   file:
     uploads:
-      media-output-path: ./uploads
+      media-output-path: "${APPLICATION_FILE_UPLOADS_MEDIA_OUTPUT_PATH:./uploads}"

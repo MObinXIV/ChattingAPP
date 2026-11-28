@@ -15,6 +15,10 @@ public interface MessageRepository extends JpaRepository<Message, Long> {
     List<Message> findMessagesByChatId(String chatId);
     @Query(name = MessageConstants.SET_MESSAGES_TO_SEEN_BY_CHAT)
     @Modifying
-    void setMessageToBeSeenByChatId(@Param("chatId") String chatId,@Param("newState") MessageState state);
+    void setMessageToBeSeenByChatId(
+            @Param("chatId") String chatId,
+            @Param("receiverId") String receiverId,
+            @Param("newState") MessageState state
+    );
 
 }

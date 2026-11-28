@@ -58,12 +58,13 @@ public class MessageService {
     @Transactional
     public void setMessagesToSeen(String chatId, Authentication authentication){
         Chat chat = chatRepository.findById(chatId).orElseThrow(()-> new EntityNotFoundException("Chat not found"));
-        final String recipientId = getRecipientId(chat,authentication); // get the recipient id
-        messageRepository.setMessageToBeSeenByChatId(chatId,MessageState.SEEN);
+        final String currentUserId = getSenderId(chat, authentication);
+        final String recipientId = getRecipientId(chat, authentication);
+        messageRepository.setMessageToBeSeenByChatId(chatId, currentUserId, MessageState.SEEN);
 
         Notification notification = Notification.builder()
                 .chatId(chat.getId())
-                .senderId(getSenderId(chat,authentication))
+                .senderId(currentUserId)
                 .receiverId(recipientId)
                 .type(NotificationType.SEEN)
                 .build();
@@ -75,24 +76,48 @@ public class MessageService {
         final String recipientId = getRecipientId(chat,authentication);
         final String senderId = getSenderId(chat,authentication);
         final String filePath = fileService.saveFile(file,senderId);
+        final MessageType messageType = resolveMediaMessageType(file.getContentType());
+        final NotificationType notificationType = resolveNotificationType(messageType);
+
         Message message = new Message();
         message.setChat(chat);
         message.setSenderId(senderId);
         message.setReceiverId(recipientId);
-        message.setType(MessageType.IMAGE);
+        message.setType(messageType);
         message.setState(MessageState.SENT);
         message.setMediaFilePath(filePath);
         messageRepository.save(message);
 
         Notification notification = Notification.builder()
-                .type(NotificationType.IMAGE)
+                .type(notificationType)
                 .chatId(chat.getId())
-                .messageType(MessageType.IMAGE)
+                .chatName(chat.getChatName(senderId))
+                .messageType(messageType)
                 .senderId(senderId)
                 .receiverId(recipientId)
                 .media(FileUtils.readFileFromLocation(filePath))
                 .build();
         notificationService.sendNotification(recipientId, notification);
+    }
+
+    private MessageType resolveMediaMessageType(String contentType) {
+        if (contentType != null) {
+            if (contentType.startsWith("video/")) {
+                return MessageType.VIDEO;
+            }
+            if (contentType.startsWith("audio/")) {
+                return MessageType.AUDIO;
+            }
+        }
+        return MessageType.IMAGE;
+    }
+
+    private NotificationType resolveNotificationType(MessageType messageType) {
+        return switch (messageType) {
+            case VIDEO -> NotificationType.VIDEO;
+            case AUDIO -> NotificationType.AUDIO;
+            case IMAGE, TEXT -> NotificationType.IMAGE;
+        };
     }
 
     private String getSenderId(Chat chat, Authentication authentication) {

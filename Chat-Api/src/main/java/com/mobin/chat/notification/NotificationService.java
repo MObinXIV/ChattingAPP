@@ -15,7 +15,7 @@ public class NotificationService {
         log.info("Sending notification to {} with payload {}", userId, notification);
         messagingTemplate.convertAndSendToUser(
                 userId
-                ,"/chat"
+                ,"/queue/chat"
                ,notification);
     }
 }

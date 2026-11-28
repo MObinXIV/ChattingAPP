@@ -28,6 +28,6 @@ public class BaseAuditingEntity {
     private LocalDateTime createdDate;
 
     @LastModifiedDate
-    @Column(name = "last_modified_date", nullable = false,insertable = false)
+    @Column(name = "last_modified_date", nullable = false)
     private LocalDateTime lastModifiedDate;
 }
