@@ -1,12 +1,11 @@
-const appOrigin = window.location.origin;
-const webSocketProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+const apiBase = 'https://conservation-minna-mobinxiv-03031516.apps.mistral.run';
 
 export const environment = {
   production: true,
-  apiUrl: appOrigin,
-  wsUrl: `${webSocketProtocol}//${window.location.host}/ws`,
+  apiUrl: apiBase,
+  wsUrl: `wss://conservation-minna-mobinxiv-03031516.apps.mistral.run/ws`,
   keycloak: {
-    url: `${appOrigin}/auth`,
+    url: `${apiBase}/auth`,
     realm: 'whatsapp-clone',
     clientId: 'whats-app-clone-app',
   },
