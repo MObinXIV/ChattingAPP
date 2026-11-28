@@ -1,8 +1,13 @@
+server:
+  port: 8000
+
 spring:
   datasource:
     url: "${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5435/chat_app}"
     username: "${SPRING_DATASOURCE_USERNAME:username}"
     password: "${SPRING_DATASOURCE_PASSWORD:password}"
+    hikari:
+      connection-init-sql: "SELECT 1"
 
   jpa:
     hibernate:
