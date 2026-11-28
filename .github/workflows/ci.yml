@@ -28,7 +28,7 @@ jobs:
         run: mvn -B -DskipTests package
 
   deploy:
-    name: Build & Push Image
+    name: Build, Push & Deploy
     needs: test
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
@@ -55,3 +55,11 @@ jobs:
           tags: |
             ghcr.io/${{ steps.meta.outputs.owner }}/chattingapp:${{ github.sha }}
             ghcr.io/${{ steps.meta.outputs.owner }}/chattingapp:latest
+
+      - name: Deploy to Koyeb
+        run: |
+          curl -s -X POST \
+            -H "Authorization: Bearer ${{ secrets.KOYEB_TOKEN }}" \
+            -H "Content-Type: application/json" \
+            "https://app.koyeb.com/v1/services/5c4f71a1-dfe9-4a8a-92b5-fbce96e09b44/redeploy" \
+            -d '{"skip_build": false}'
