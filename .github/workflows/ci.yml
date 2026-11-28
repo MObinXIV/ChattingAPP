@@ -1,14 +1,10 @@
-name: CI / CD
+name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
-
-permissions:
-  contents: read
-  packages: write
 
 jobs:
   test:
@@ -23,43 +19,6 @@ jobs:
           java-version: "21"
           cache: maven
 
-      - name: Build & Test
+      - name: Build
         working-directory: Chat-Api
         run: mvn -B -DskipTests package
-
-  deploy:
-    name: Build, Push & Deploy
-    needs: test
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - uses: docker/setup-buildx-action@v3
-
-      - name: Lowercase owner
-        id: meta
-        run: echo "owner=$(echo ${{ github.repository_owner }} | tr '[:upper:]' '[:lower:]')" >> $GITHUB_OUTPUT
-
-      - name: Build & Push
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          push: true
-          tags: |
-            ghcr.io/${{ steps.meta.outputs.owner }}/chattingapp:${{ github.sha }}
-            ghcr.io/${{ steps.meta.outputs.owner }}/chattingapp:latest
-
-      - name: Deploy to Koyeb
-        run: |
-          curl -s -X POST \
-            -H "Authorization: Bearer ${{ secrets.KOYEB_TOKEN }}" \
-            -H "Content-Type: application/json" \
-            "https://app.koyeb.com/v1/services/5c4f71a1-dfe9-4a8a-92b5-fbce96e09b44/redeploy" \
-            -d '{"skip_build": false}'
