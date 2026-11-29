@@ -263,6 +263,38 @@ export class MainChatComponent implements OnInit {
     this.showError(reason);
   }
 
+  protected onDeleteMessage(messageId: number): void {
+    const chat = this.selectedChat();
+    if (!chat) return;
+    this.messageApi
+      .deleteMessage(messageId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.messages.update((list) => list.filter((m) => m.id !== messageId));
+        },
+        error: () => this.showError('Failed to delete message.'),
+      });
+  }
+
+  protected onUpdateMessage(event: { id: number; content: string }): void {
+    const chat = this.selectedChat();
+    const senderId = this.currentUserId();
+    if (!chat || !senderId) return;
+    const receiverId = this.getPeerId(chat);
+    this.messageApi
+      .updateMessage(event.id, event.content, senderId, receiverId, chat.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.messages.update((list) =>
+            list.map((m) => (m.id === event.id ? { ...m, content: event.content } : m))
+          );
+        },
+        error: () => this.showError('Failed to update message.'),
+      });
+  }
+
   protected clearSelectedChat(): void {
     this.selectedChat.set(null);
     this.messages.set([]);

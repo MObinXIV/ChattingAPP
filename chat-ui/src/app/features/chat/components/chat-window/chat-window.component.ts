@@ -50,6 +50,8 @@ export class ChatWindowComponent implements AfterViewChecked {
   readonly uploadFile = output<File>();
   readonly uploadRejected = output<string>();
   readonly backClicked = output<void>();
+  readonly deleteMsg = output<number>();
+  readonly updateMsg = output<{ id: number; content: string }>();
 
   @ViewChild('messagesContainer') private messagesContainer?: ElementRef<HTMLDivElement>;
   @ViewChild('fileInput') private fileInput?: ElementRef<HTMLInputElement>;
@@ -61,6 +63,11 @@ export class ChatWindowComponent implements AfterViewChecked {
   protected readonly previewImageUrl = signal<string | null>(null);
   protected readonly isDragOver = signal(false);
   protected readonly emojis = EMOJI_PALETTE;
+
+  // context menu state
+  protected readonly contextMenu = signal<{ x: number; y: number; message: MessageResponse } | null>(null);
+  protected readonly editingMessageId = signal<number | null>(null);
+  protected readonly editingContent = signal('');
 
   protected readonly matchCount = computed(() => {
     const query = this.messageSearchQuery().trim().toLowerCase();
@@ -75,16 +82,53 @@ export class ChatWindowComponent implements AfterViewChecked {
 
   @HostListener('document:keydown.escape')
   protected onEscape(): void {
-    if (this.previewImageUrl()) {
-      this.closeImagePreview();
-      return;
+    if (this.previewImageUrl()) { this.closeImagePreview(); return; }
+    if (this.contextMenu()) { this.closeContextMenu(); return; }
+    if (this.editingMessageId()) { this.cancelEdit(); return; }
+    if (this.showEmojiPicker()) { this.showEmojiPicker.set(false); return; }
+    if (this.showSearchBar()) { this.closeSearch(); }
+  }
+
+  @HostListener('document:click')
+  protected onDocumentClick(): void {
+    this.closeContextMenu();
+  }
+
+  protected onMessageRightClick(event: MouseEvent, message: MessageResponse): void {
+    if (!this.isOwnMessage(message)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.contextMenu.set({ x: event.clientX, y: event.clientY, message });
+  }
+
+  protected closeContextMenu(): void {
+    this.contextMenu.set(null);
+  }
+
+  protected startEdit(message: MessageResponse): void {
+    this.closeContextMenu();
+    this.editingMessageId.set(message.id!);
+    this.editingContent.set(message.content ?? '');
+  }
+
+  protected confirmEdit(): void {
+    const id = this.editingMessageId();
+    const content = this.editingContent().trim();
+    if (id && content) {
+      this.updateMsg.emit({ id, content });
     }
-    if (this.showEmojiPicker()) {
-      this.showEmojiPicker.set(false);
-      return;
-    }
-    if (this.showSearchBar()) {
-      this.closeSearch();
+    this.cancelEdit();
+  }
+
+  protected cancelEdit(): void {
+    this.editingMessageId.set(null);
+    this.editingContent.set('');
+  }
+
+  protected confirmDelete(message: MessageResponse): void {
+    this.closeContextMenu();
+    if (message.id) {
+      this.deleteMsg.emit(message.id);
     }
   }
 

@@ -31,4 +31,13 @@ export class MessageApiService {
     const params = new HttpParams().set('chat-id', chatId);
     return this.http.patch<void>(this.baseUrl, null, { params });
   }
+
+  updateMessage(messageId: number, content: string, senderId: string, receiverId: string, chatId: string): Observable<void> {
+    const body: MessageRequest = { content, senderId, receiverId, type: 'TEXT', chatId };
+    return this.http.patch<void>(`${this.baseUrl}/${messageId}`, body);
+  }
+
+  deleteMessage(messageId: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${messageId}`);
+  }
 }

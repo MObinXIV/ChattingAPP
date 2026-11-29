@@ -131,6 +131,8 @@
         (uploadFile)="onUploadFile($event)"
         (uploadRejected)="onUploadRejected($event)"
         (backClicked)="clearSelectedChat()"
+        (deleteMsg)="onDeleteMessage($event)"
+        (updateMsg)="onUpdateMessage($event)"
       />
     } @else {
       <div class="welcome-screen">

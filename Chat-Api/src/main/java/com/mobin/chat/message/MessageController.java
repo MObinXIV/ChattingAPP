@@ -45,4 +45,21 @@ public class MessageController {
     ResponseEntity<List<MessageResponse>> getMessages(@PathVariable("chat-id") String chatId) {
         return ResponseEntity.ok(messageService.findChatMessages(chatId));
     }
+
+    @PatchMapping("/{message-id}")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public void updateMessage(
+            @PathVariable("message-id") Long messageId,
+            @RequestBody MessageRequest messageRequest,
+            Authentication authentication) {
+        messageService.updateMessage(messageId, messageRequest, authentication);
+    }
+
+    @DeleteMapping("/{message-id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteMessage(
+            @PathVariable("message-id") Long messageId,
+            Authentication authentication) {
+        messageService.deleteMessage(messageId, authentication);
+    }
 }

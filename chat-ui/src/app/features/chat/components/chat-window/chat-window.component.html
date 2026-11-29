@@ -86,6 +86,7 @@
               [class.bubble--own]="isOwnMessage(msg)"
               [class.bubble--media]="msg.type !== 'TEXT'"
               [class.bubble--highlight]="isMessageHighlighted(msg)"
+              (contextmenu)="onMessageRightClick($event, msg)"
             >
               @if (msg.type === 'IMAGE') {
                 @if (getMediaUrl(msg); as mediaUrl) {
@@ -108,7 +109,24 @@
               }
 
               @if (msg.content) {
-                <p class="bubble-text">{{ msg.content }}</p>
+                @if (editingMessageId() === msg.id) {
+                  <div class="inline-edit">
+                    <textarea
+                      class="inline-edit-input"
+                      [ngModel]="editingContent()"
+                      (ngModelChange)="editingContent.set($event)"
+                      (keydown.enter)="$event.preventDefault(); confirmEdit()"
+                      (keydown.escape)="cancelEdit()"
+                      rows="1"
+                    ></textarea>
+                    <div class="inline-edit-actions">
+                      <button type="button" class="edit-save-btn" (click)="confirmEdit()">Save</button>
+                      <button type="button" class="edit-cancel-btn" (click)="cancelEdit()">Cancel</button>
+                    </div>
+                  </div>
+                } @else {
+                  <p class="bubble-text">{{ msg.content }}</p>
+                }
               }
 
               <div class="bubble-meta">
@@ -219,6 +237,24 @@
     </button>
   </footer>
 </section>
+
+@if (contextMenu(); as menu) {
+  <div
+    class="ctx-menu"
+    [style.left.px]="menu.x"
+    [style.top.px]="menu.y"
+    (click)="$event.stopPropagation()"
+  >
+    @if (menu.message.type === 'TEXT') {
+      <button type="button" class="ctx-item" (click)="startEdit(menu.message)">
+        ✏️ Edit
+      </button>
+    }
+    <button type="button" class="ctx-item ctx-item--danger" (click)="confirmDelete(menu.message)">
+      🗑️ Delete
+    </button>
+  </div>
+}
 
 @if (previewImageUrl(); as imgUrl) {
   <div class="lightbox" (click)="closeImagePreview()">
