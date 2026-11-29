@@ -1,11 +1,9 @@
-const apiBase = 'https://conservation-minna-mobinxiv-03031516.apps.mistral.run';
-
 export const environment = {
   production: true,
-  apiUrl: apiBase,
-  wsUrl: `wss://conservation-minna-mobinxiv-03031516.apps.mistral.run/ws`,
+  apiUrl: 'https://conservation-minna-mobinxiv-03031516.apps.mistral.run',
+  wsUrl: 'wss://conservation-minna-mobinxiv-03031516.apps.mistral.run/ws',
   keycloak: {
-    url: `${apiBase}/auth`,
+    url: 'https://plus-undone-tattle.ngrok-free.dev',
     realm: 'whatsapp-clone',
     clientId: 'whats-app-clone-app',
   },
