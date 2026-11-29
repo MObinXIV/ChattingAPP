@@ -524,3 +524,11 @@
     background: var(--bg-hover);
   }
 }
+
+// ── Edited label ─────────────────────────────────────────────────────────────
+.bubble-edited {
+  font-size: 0.7rem;
+  color: var(--text-bubble-meta);
+  font-style: italic;
+  margin-right: 2px;
+}

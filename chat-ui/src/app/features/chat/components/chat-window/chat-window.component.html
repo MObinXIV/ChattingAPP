@@ -131,6 +131,9 @@
 
               <div class="bubble-meta">
                 <span class="bubble-time">{{ formatTime(msg.createdAt) }}</span>
+                @if (msg.edited) {
+                  <span class="bubble-edited">Edited</span>
+                }
                 @if (isOwnMessage(msg)) {
                   <span
                     class="read-ticks"

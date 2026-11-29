@@ -18,6 +18,7 @@ public class MessageMapper {
                 .state(message.getState())
                 .createdAt(message.getCreatedDate())
                 .media(FileUtils.readFileFromLocation(message.getMediaFilePath()))
+                .edited(message.isEdited())
                 .build();
     }
 }

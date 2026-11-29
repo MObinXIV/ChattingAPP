@@ -42,4 +42,7 @@ public class Message extends BaseAuditingEntity {
     private String receiverId;
 
     private String mediaFilePath;
+
+    @Column(nullable = false)
+    private boolean edited = false;
 }

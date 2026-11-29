@@ -115,6 +115,7 @@ public class MessageService {
             throw new IllegalStateException("Only text messages can be edited");
         }
         message.setContent(request.content());
+        message.setEdited(true);
         messageRepository.save(message);
     }
 

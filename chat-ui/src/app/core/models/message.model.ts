@@ -19,4 +19,5 @@ export interface MessageResponse {
   receiverId: string;
   createdAt?: string | null;
   media?: string | null;
+  edited?: boolean;
 }

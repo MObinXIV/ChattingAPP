@@ -288,7 +288,7 @@ export class MainChatComponent implements OnInit {
       .subscribe({
         next: () => {
           this.messages.update((list) =>
-            list.map((m) => (m.id === event.id ? { ...m, content: event.content } : m))
+            list.map((m) => (m.id === event.id ? { ...m, content: event.content, edited: true } : m))
           );
         },
         error: () => this.showError('Failed to update message.'),
