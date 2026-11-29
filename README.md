@@ -1,177 +1,135 @@
-# Chat-Api
+# ChattingApp
 
-Real-time WhatsApp-style messaging backend built with Spring Boot, WebSocket, PostgreSQL, and Keycloak.
+A full-stack real-time WhatsApp-style chat application built with Spring Boot, Angular, WebSocket, PostgreSQL, and Keycloak.
 
-This project provides the API and event layer for a chat application with one-to-one conversations, media sharing, read receipts, and live user notifications.
+**Live demo:** [mobinxiv.github.io/ChattingAPP](https://mobinxiv.github.io/ChattingAPP/)  
+**API (Swagger):** [conservation-minna-mobinxiv-03031516.apps.mistral.run/swagger-ui/index.html](https://conservation-minna-mobinxiv-03031516.apps.mistral.run/swagger-ui/index.html)
 
-## Overview
-
-The backend exposes REST endpoints for managing chats and messages, and uses STOMP over SockJS for live communication between clients. Authentication is handled with Keycloak and Spring Security, while PostgreSQL stores the application state.
+---
 
 ## Features
 
-- Real-time messaging via WebSocket and STOMP
-- One-to-one chat creation and retrieval
-- Message history and chat timeline support
-- Read-state tracking for messages
-- Media uploads for image, video, and audio content
-- Per-user live notifications
-- JWT-based auth via Keycloak
+- Real-time one-to-one messaging via WebSocket and STOMP
+- Online presence indicators
+- Message read receipts
+- Media uploads (image, video, audio)
+- JWT authentication via Keycloak
 - OpenAPI / Swagger documentation
-- Dockerized local infrastructure for PostgreSQL and Keycloak
+
+---
 
 ## Tech Stack
 
 | Area | Technology |
-| --- | --- |
-| Language | Java 21 |
-| Framework | Spring Boot 3.5 |
-| API | Spring Web MVC |
+|---|---|
+| Backend | Java 21, Spring Boot 3.5 |
 | Real-time | Spring WebSocket + STOMP + SockJS |
-| Security | Spring Security + Keycloak OAuth2 Resource Server |
-| Persistence | Spring Data JPA + PostgreSQL |
-| Migrations | Flyway |
-| Documentation | SpringDoc OpenAPI |
-| Local infrastructure | Docker Compose |
+| Security | Spring Security + Keycloak OAuth2 |
+| Database | PostgreSQL (Neon) |
+| Frontend | Angular 20 |
+| Auth | Keycloak 26 |
+| Container | Docker |
+| CI | GitHub Actions |
+| CD | GitHub Actions → Koyeb (backend), GitHub Pages (frontend) |
+
+---
 
 ## Project Structure
 
-```text
+```
 ChattingApp/
-├── README.md
-├── docker-compose.yml
-├── keycloak/
-│   └── whatsapp-clone-realm.json
-├── Chat-Api/
-│   └── ...
-└── chat-ui/
-    └── ...
+├── Dockerfile                  # Backend multi-stage Docker build
+├── docker-compose.yml          # Local dev stack (postgres + keycloak)
+├── .env.example                # Environment variables template
+├── .github/
+│   └── workflows/
+│       ├── ci.yml              # Build & test on every push
+│       ├── cd.yml              # Build image → push to GHCR → deploy to Koyeb
+│       └── pages.yml           # Build Angular → deploy to GitHub Pages
+├── Chat-Api/                   # Spring Boot backend
+├── chat-ui/                    # Angular frontend
+└── keycloak/
+    └── whatsapp-clone-realm.json
 ```
 
-## Prerequisites
+---
 
-Before running the project, make sure you have:
+## Local Development
+
+### Prerequisites
 
 - Java 21+
-- Maven 3.9+ or the bundled Maven wrapper
-- Docker and Docker Compose
+- Node 22+
+- Docker + Docker Compose
 
-## Local Setup
-
-### 1) Start dependencies
-
-From the repository root:
+### 1. Start infrastructure
 
 ```bash
 docker compose up -d
 ```
 
-This starts:
+Starts PostgreSQL on `localhost:5435` and Keycloak on `localhost:9090`.
 
-- PostgreSQL at `localhost:5435`
-- Keycloak at `localhost:9090`
-
-The application configuration expects:
-
-- Database: `chat_app`
-- Username: `username`
-- Password: `password`
-
-### 2) Configure Keycloak
-
-Open the Keycloak admin console:
-
-```text
-http://localhost:9090
-```
-
-Create or import a realm matching the configured issuer URI in `application.yml`:
-
-```text
-http://localhost:9090/realms/whatsapp-clone
-```
-
-Then configure a client and JWT audience as required by your frontend or API clients.
-
-### 3) Run the API
+### 2. Run the backend
 
 ```bash
 cd Chat-Api
 ./mvnw spring-boot:run
 ```
 
-The application will start on:
+API runs on `http://localhost:8000`.
 
-```text
-http://localhost:8080
+### 3. Run the frontend
+
+```bash
+cd chat-ui
+npm install
+npm start
 ```
 
-## WebSocket
+UI runs on `http://localhost:4200`.
 
-The backend exposes a SockJS/STOMP endpoint for real-time events:
+---
 
-```text
-ws://localhost:8080/ws
-```
+## Environment Variables
 
-The app configures:
+Copy `.env.example` to `.env` and fill in the values:
 
-- application destination prefix: `/app`
-- message broker destination prefixes: `/topic` and `/queue`
-- user destination prefix: `/user` (the chat client subscribes to `/user/queue/chat`)
+| Variable | Description |
+|---|---|
+| `SPRING_DATASOURCE_URL` | JDBC PostgreSQL URL |
+| `SPRING_DATASOURCE_USERNAME` | DB username |
+| `SPRING_DATASOURCE_PASSWORD` | DB password |
+| `SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI` | Keycloak realm issuer URL |
+| `SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI` | Keycloak JWK set URL |
+| `ALLOWED_ORIGINS` | Frontend origin for CORS |
 
-## REST API
+---
+
+## CI / CD
+
+| Workflow | Trigger | Action |
+|---|---|---|
+| `ci.yml` | Every push & PR | Build and test the backend JAR |
+| `cd.yml` | Push to `main` | Build Docker image → push to GHCR → redeploy on Koyeb |
+| `pages.yml` | Push to `main` (chat-ui changes) | Build Angular → deploy to GitHub Pages |
+
+---
+
+## API Endpoints
 
 ### Chats
-
-```http
-POST /api/v1/chats?sender-id={senderId}&receiver-id={receiverId}
-GET /api/v1/chats
+```
+GET  /api/v1/chats
+POST /api/v1/chats
 ```
 
 ### Messages
-
-```http
-POST /api/v1/messages
-POST /api/v1/messages/upload-media
+```
+GET   /api/v1/messages/chat/{chat-id}
+POST  /api/v1/messages
+POST  /api/v1/messages/upload-media
 PATCH /api/v1/messages?chat-id={chatId}
-GET /api/v1/messages/chat/{chat-id}
 ```
 
-## API Documentation
-
-Swagger UI is available once the app is running:
-
-```text
-http://localhost:8080/swagger-ui/index.html
-```
-
-## Docker image and GitHub Actions
-
-Build the API JAR first, then build the image from the `Chat-Api` directory:
-
-```bash
-./mvnw -B -DskipTests package
-docker build -t chattingapp-api:local .
-```
-
-The `.github/workflows/docker-publish.yml` workflow runs API tests for pull
-requests and pushes. On pushes to `main` or version tags (`v*`), it builds the
-Docker image and publishes it to GitHub Container Registry (GHCR). It tags images
-with the commit SHA and `latest`.
-
-## Notes
-
-This repo is focused on the backend layer. The application currently supports one-to-one messaging and is a good foundation for extending into features such as:
-
-- group chats
-- user profiles
-- richer notifications
-- frontend client integration
-- improved message delivery status workflows
-
-## Project Status
-
-The project is actively evolving as a messaging backend and is intended for learning, experimentation, and extension.
-
-This project is provided as-is for educational and development purposes.
+Full interactive docs at `/swagger-ui/index.html`.
