@@ -43,6 +43,6 @@ public class Message extends BaseAuditingEntity {
 
     private String mediaFilePath;
 
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "boolean default false")
     private boolean edited = false;
 }
