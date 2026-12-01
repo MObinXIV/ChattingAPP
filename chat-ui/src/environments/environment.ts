@@ -3,7 +3,7 @@ export const environment = {
   apiUrl: 'https://conservation-minna-mobinxiv-03031516.apps.mistral.run',
   wsUrl: 'https://conservation-minna-mobinxiv-03031516.apps.mistral.run/ws',
   keycloak: {
-    url: 'https://plus-undone-tattle.ngrok-free.dev',
+    url: 'https://keycloak-production-d47416ba.up.railway.app',
     realm: 'whatsapp-clone',
     clientId: 'whats-app-clone-app',
   },
