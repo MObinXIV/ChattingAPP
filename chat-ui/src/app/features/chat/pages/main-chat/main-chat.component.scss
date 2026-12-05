@@ -214,3 +214,61 @@
     }
   }
 }
+
+@media (max-width: 540px) {
+  .chat-shell {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr 56px;
+    grid-template-areas:
+      'main'
+      'nav';
+  }
+
+  .nav-rail {
+    grid-area: nav;
+    flex-direction: row;
+    justify-content: space-around;
+    align-items: center;
+    border-right: none;
+    border-top: 1px solid var(--border-subtle);
+    padding: 0 0.5rem;
+    height: 56px;
+  }
+
+  .nav-top,
+  .nav-bottom {
+    flex-direction: row;
+    gap: 0.25rem;
+  }
+
+  .sidebar-pane {
+    grid-area: main;
+    display: block;
+  }
+
+  .conversation-pane {
+    grid-area: main;
+    display: none;
+  }
+
+  .chat-shell--has-selection {
+    .sidebar-pane {
+      display: none;
+    }
+
+    .conversation-pane {
+      display: block;
+      grid-area: main;
+    }
+  }
+
+  .welcome-screen {
+    padding: 1rem;
+  }
+
+  .welcome-card {
+    h2 {
+      font-size: 1.3rem;
+    }
+  }
+}
